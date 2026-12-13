@@ -1,8 +1,52 @@
-# Receipt Processor
+# PointPerks
 
-A webservice that fulfils the documented API. Steps on How to Run are at the end of the Readme file
+**Receipt Processor**
+
+A Go web service that scores shopping receipts for a rewards program: submit a receipt, get an ID, then look up how many points it earned.
+
+## Business problem
+Retail and fintech rewards apps grow engagement by giving points for purchases. The rules change often for promotions, and scoring has to be fast and exactly right, because users notice when points are wrong.
+
+## The problem
+Implement an API that:
+- accepts a receipt as JSON (`POST /receipts/process`) and returns a unique ID,
+- returns the points awarded for that ID (`GET /receipts/{id}/points`),
+- applies a set of business rules consistently, using in-memory storage.
+
+## The solution
+- **Go HTTP service** (`main.go`) on port 8080 with a router, separate `handlers/` and `models/` packages, and an OpenAPI spec in `api.yml`.
+- **In-memory store** keyed by a generated UUID.
+- **Rules engine** that awards points for:
+  - 1 point per alphanumeric character in the retailer name
+  - 50 points if the total is a round dollar amount
+  - 25 points if the total is a multiple of 0.25
+  - 5 points for every two items
+  - `ceil(price × 0.2)` points for each item whose trimmed description length is a multiple of 3
+  - 6 points if the purchase day is odd
+  - 10 points if the purchase time is between 2:00pm and 4:00pm
+
+## Impact
+- Points are calculated instantly and deterministically, so customers see accurate rewards right after checkout.
+- Each rule is isolated, so marketing can add or change promotions with small, low-risk code changes.
+- A small, stateless service that's easy to containerize and scale horizontally.
+
+## Tech stack
+Go, net/http, gorilla/mux, OpenAPI
+
+## How to run
+```bash
+go run main.go     # starts on http://localhost:8080
+```
+Then, with curl or Postman:
+```bash
+curl -X POST localhost:8080/receipts/process -H "Content-Type: application/json" -d @receipt.json
+# {"id":"7fb1377b-b223-49d9-a31a-5a02701dd310"}
+curl localhost:8080/receipts/7fb1377b-b223-49d9-a31a-5a02701dd310/points
+# {"points":32}
+```
 
 ---
+
 ## Summary of API Specification
 
 ### Endpoint: Process Receipts
