@@ -1,4 +1,6 @@
-# PointPerks: Receipt Processor
+# PointPerks
+
+**Receipt Processor**
 
 A Go web service that scores shopping receipts for a rewards program: submit a receipt, get an ID, then look up how many points it earned.
 
